@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Backmask is a free browser-based reverse audio tool. Record or upload a clip, play it backwards, adjust speed, add echo, loop playback and export a WAV file.">
+<meta name="theme-color" content="#e9e7f5">
+<meta name="robots" content="index,follow">
+<title>Backmask — Free Reverse Audio Tool</title>
+<meta name="claude:search" content="A reverse audio app styled as a tape deck. Record or upload clips, play them backwards or forwards with a moving playhead, loop, change speed, add echo and save as WAV. Includes a guided reverse singing challenge.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e7f5;--card:#fff;--ink:#1b1840;--mut:#646087;--line:#d8d5ea;--a:#5138ee;--b:#d92d68;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#100f22;--card:#1c1a37;--ink:#f0eeff;--mut:#a5a1cc;--line:#34315c;--a:#9a8cff;--b:#ff6697}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#100f22;--card:#1c1a37;--ink:#f0eeff;--mut:#a5a1cc;--line:#34315c;--a:#9a8cff;--b:#ff6697}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:58rem;margin:auto;padding:1.5rem 1rem;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+header,.wide{grid-column:1/-1}
+h1{font-size:clamp(2.4rem,9vw,4rem);line-height:1;font-weight:800;margin:0}
+h1 span{display:inline-block;transform:scaleX(-1);color:var(--a);margin-right:.3em}
+h2{margin:0;font-size:1.2rem}
+p{margin:.3rem 0;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:1.4rem;padding:1.1rem}
+.top{display:flex;justify-content:space-between;align-items:center}
+.reels{display:flex;gap:.5rem}
+.reels i{width:2.4rem;height:2.4rem;border-radius:50%;border:4px solid var(--ink);background:repeating-conic-gradient(var(--ink) 0 20deg,transparent 0 120deg)}
+.on .reels i{animation:spin 1.6s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){.on .reels i{animation:none}}
+canvas{width:100%;height:100px;display:block;margin:.8rem 0 .2rem;cursor:pointer}
+.time{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.6rem}
+button,.file{font:inherit;text-align:center;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:.8rem;padding:.6rem;cursor:pointer}
+.rec{border-color:var(--b);color:var(--b)}
+.on .rec.live{background:var(--b);color:var(--card)}
+.rev{grid-column:1/-1;background:var(--a);border-color:var(--a);color:var(--card);font-weight:800;font-size:1.15rem}
+button[aria-pressed=true]{border-color:var(--a);box-shadow:inset 0 0 0 1.5px var(--a)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--b);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px}
+input[type=range]{width:100%;accent-color:var(--a)}
+.fx{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+.fx label{flex:1 1 14rem}
+ol{padding-left:1.2rem;margin:.5rem 0}
+li{margin:.3rem 0;color:var(--mut)}
+li.done{color:var(--ink);text-decoration:line-through}
+#msg{min-height:1.5em;color:var(--ink)}
+footer{grid-column:1/-1;text-align:center;color:var(--mut);font-size:.9rem;padding:.5rem}
+footer a{color:var(--a);margin:0 .45rem}
+.note{font-size:.88rem}
+button,.file{min-height:44px}
+</style></head><body><main>
+<header><h1><span aria-hidden="true">Back</span>mask</h1><p>Record anything and hear it backwards.</p><p id="msg" role="status"></p></header>
+<section class="wide fx">
+<label>Speed <b id="sv">1.00×</b><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+<button id="loop" aria-pressed="false">Loop</button><button id="echo" aria-pressed="false">Echo</button><button id="reset">Reset</button>
+</section>
+<section class="wide"><h2>Reverse singing challenge</h2>
+<ol id="steps"><li>Record a short phrase on the original tape.</li><li>Play it reversed and listen closely. Slow it down if you need to.</li><li>Record yourself copying those sounds on your imitation tape.</li><li>Play your imitation reversed and compare it with the original.</li></ol></section>
+<section class="wide" id="about">
+  <h2>About Backmask</h2>
+  <p>Backmask is a simple audio playground for reversing recordings and uploaded clips. Try the reverse singing challenge, compare both tracks, and export your reversed audio as a WAV file.</p>
+  <p class="note">Your audio is processed in this browser. Backmask does not upload your recordings to a server.</p>
+</section>
+<section class="wide" id="privacy">
+  <h2>Privacy</h2>
+  <p class="note">Microphone access is used only when you choose Record. Uploaded and recorded audio is decoded and processed locally in your browser. This page does not transmit audio files to Backmask. Your browser and hosting provider may still process standard technical information needed to deliver the website. Close this page to clear the audio held in its current session.</p>
+</section>
+<footer>
+  <span>© <span id="year"></span> Backmask</span> ·
+  <a href="#about">About</a>
+  <a href="#privacy">Privacy</a>
+  <p class="note">Use only audio you have permission to record or upload.</p>
+</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),say=t=>$("#msg").textContent=t,steps=document.querySelectorAll("#steps li");
+let ac,cur,rec_,busy=false,loop=false,echo=false,last=0;
+const tracks=[],fmt=s=>Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0"),rate=()=>+$("#speed").value;
+const ctx=()=>{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("Web Audio is not supported.");ac=new AC()}if(ac.state==="suspended")ac.resume();return ac};
+function stop(){if(cur){const c=cur;cur=null;c.src.onended=null;try{c.src.stop()}catch(e){}c.t.el.classList.remove("on")}}
+function play(t,back,from=0){
+ stop();const a=ctx(),src=a.createBufferSource(),buf=back?t.back:t.normal;
+ src.buffer=buf;src.loop=loop;src.playbackRate.value=rate();src.connect(a.destination);
+ if(echo){const d=a.createDelay(),g=a.createGain();d.delayTime.value=.22;g.gain.value=.4;src.connect(d);d.connect(g);g.connect(d);g.connect(a.destination)}
+ cur={src,t,back,pos:from*buf.duration};src.start(0,cur.pos);t.el.classList.add("on");
+ src.onended=stop;
+ if(back)steps[t.i?3:1].classList.add("done");
+}
+function wav(buf){
+ const n=buf.length,ch=buf.numberOfChannels,size=n*ch*2,v=new DataView(new ArrayBuffer(44+size)),r=buf.sampleRate;
+ const str=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ str(0,"RIFF");v.setUint32(4,36+size,true);str(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+ v.setUint32(24,r,true);v.setUint32(28,r*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,size,true);
+ const d=[...Array(ch)].map((_,c)=>buf.getChannelData(c));
+ for(let i=0,o=44;i<n;i++)for(let c=0;c<ch;c++,o+=2)v.setInt16(o,Math.max(-1,Math.min(1,d[c][i]))*32767,true);
+ return new Blob([v],{type:"audio/wav"});
+}
+function track(name,i){
+ const el=document.createElement("section");
+ el.innerHTML=`<div class="top"><h2>${name}</h2><div class="reels" aria-hidden="true"><i></i><i></i></div></div>
+ <canvas width="600" height="100" aria-label="${name} waveform. Click to play from a point."></canvas><div class="time"><span>0:00.0</span><span>No clip yet</span></div>
+ <div class="row"><button class="rev" disabled>Play reversed</button><button disabled>Play normal</button><button disabled>Stop</button><button class="rec">Record</button><label class="file">Upload<input type="file" accept="audio/*"></label><button type="button" disabled hidden aria-label="Download reversed audio as WAV">Save reversed WAV</button></div>`;
+ $("main").insertBefore(el,$("main").children[2+i]);
+ const [rev,fwd,halt,rec,save]=el.querySelectorAll("button"),cv=el.querySelector("canvas"),[now,len]=el.querySelectorAll(".time span");
+ save.hidden=false;
+ save.disabled=true;
+ const t={el,i,cv,now,peaks:[],live:null};tracks.push(t);
+ save.onclick=()=>{
+  if(!t.back)return;
+  const url=URL.createObjectURL(wav(t.back)),a=document.createElement("a");
+  a.href=url;a.download=(i?"imitation":"original")+"-reversed.wav";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  say("WAV download started.");
+ };
+ async function load(blob){
+  try{
+   if(blob.size>25*1024*1024){say("That file is over the 25 MB limit. Choose a smaller audio file.");return}
+   const b=await ctx().decodeAudioData(await blob.arrayBuffer());
+   if(b.duration>300){say("Please choose an audio clip that is 5 minutes or shorter.");return}
+   if(cur&&cur.t===t)stop();
+   t.normal=b;t.back=ac.createBuffer(b.numberOfChannels,b.length,b.sampleRate);
+   for(let c=0;c<b.numberOfChannels;c++)t.back.getChannelData(c).set(b.getChannelData(c).slice().reverse());
+   const d=b.getChannelData(0),step=Math.max(1,Math.floor(d.length/120));
+   t.peaks=Array.from({length:120},(_,k)=>{let m=0;for(let j=k*step;j<(k+1)*step&&j<d.length;j++)m=Math.max(m,Math.abs(d[j]));return m});
+   len.textContent=fmt(b.duration);[rev,fwd,halt,save].forEach(x=>x.disabled=false);
+   steps[i?2:0].classList.add("done");say(name+" is ready.");
+  }catch(e){say("That clip couldn’t be read in this browser. Try a WAV, MP3 or M4A file, or use a supported browser.")}
+ }
+ rev.onclick=()=>play(t,true);fwd.onclick=()=>play(t,false);halt.onclick=stop;
+ cv.onclick=e=>{if(t.back){const r=cv.getBoundingClientRect();play(t,cur&&cur.t===t?cur.back:true,(e.clientX-r.left)/r.width)}};
+ el.querySelector("input").onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
+ rec.onclick=async()=>{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say("Recording is not supported here. Try a current browser over HTTPS, or upload an audio file.");return}
+  if(rec_){if(rec_.btn===rec)rec_.stop();else say("Stop the other recording first.");return}
+  if(busy)return;busy=true;stop();
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const r=new MediaRecorder(stream),parts=[],an=ctx().createAnalyser(),src=ac.createMediaStreamSource(stream);
+   src.connect(an);r.btn=rec;rec_=r;
+   t.live={an,data:new Uint8Array(an.fftSize),peaks:[],start:performance.now()};
+   r.ondataavailable=e=>parts.push(e.data);
+   const limit=setTimeout(()=>r.state==="recording"&&r.stop(),60000);
+   r.onstop=()=>{clearTimeout(limit);src.disconnect();stream.getTracks().forEach(x=>x.stop());rec_=null;t.live=null;now.textContent="0:00.0";rec.textContent="Record";rec.classList.remove("live");el.classList.remove("on");load(new Blob(parts,{type:r.mimeType}))};
+   r.start();rec.textContent="Stop recording";rec.classList.add("live");el.classList.add("on");say("Recording. It stops by itself after 60 seconds.");
+  }catch(e){say("The microphone isn’t available here. Open this page in a web browser and allow the mic, or upload a clip.")}
+  busy=false;
+ };
+}
+$("#year").textContent=new Date().getFullYear();
+track("Original",0);track("Your imitation",1);
+function frame(ts){
+ const dt=Math.min(.1,(ts-last)/1000);last=ts;
+ const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n);
+ for(const t of tracks){
+  const g=t.cv.getContext("2d"),on=cur&&cur.t===t;let p=t.peaks,done=0;g.clearRect(0,0,600,100);
+  if(t.live){const L=t.live;L.an.getByteTimeDomainData(L.data);L.peaks.push(Math.max(...L.data.map(v=>Math.abs(v-128)))/128);if(L.peaks.length>120)L.peaks.shift();p=L.peaks;t.now.textContent=fmt((performance.now()-L.start)/1000)}
+  else if(on){const d=cur.src.buffer.duration;cur.pos+=dt*rate();if(loop)cur.pos%=d;done=Math.min(1,cur.pos/d);t.now.textContent=fmt(done*d)}
+  const flip=on&&cur.back;
+  for(let k=0;k<120;k++){
+   const m=(flip?p[p.length-1-k]:p[k])||0;
+   g.fillStyle=col(t.live?"--b":!p.length?"--line":on&&k/120>done?"--mut":"--a");
+   g.fillRect(k*5,50-m*48-2,3,m*96+4);
+  }
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function speed(){$("#sv").textContent=rate().toFixed(2)+"×";if(cur)cur.src.playbackRate.value=rate()}
+$("#speed").oninput=speed;
+function toggle(id,v){$(id).setAttribute("aria-pressed",v)}
+$("#loop").onclick=()=>{loop=!loop;toggle("#loop",loop);stop()};
+$("#echo").onclick=()=>{echo=!echo;toggle("#echo",echo);stop()};
+$("#reset").onclick=()=>{stop();loop=echo=false;toggle("#loop",false);toggle("#echo",false);$("#speed").value=1;speed()};
+</script></body></html>
